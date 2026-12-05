@@ -1,0 +1,59 @@
+IF DB_ID(N'QLCuaHangQuanAo_Java') IS NULL CREATE DATABASE QLCuaHangQuanAo_Java;
+GO
+USE QLCuaHangQuanAo_Java;
+GO
+IF OBJECT_ID('DanhMuc','U') IS NULL CREATE TABLE DanhMuc(
+ MaDanhMuc INT IDENTITY PRIMARY KEY, TenDanhMuc NVARCHAR(100) NOT NULL UNIQUE, MoTa NVARCHAR(255));
+GO
+IF OBJECT_ID('NhanVien','U') IS NULL CREATE TABLE NhanVien(
+ MaNhanVien INT IDENTITY PRIMARY KEY, HoTen NVARCHAR(120) NOT NULL,
+ TenDangNhap VARCHAR(50) NOT NULL UNIQUE, MatKhau VARCHAR(100) NOT NULL,
+ VaiTro NVARCHAR(30) NOT NULL DEFAULT N'NhanVien', TrangThai BIT NOT NULL DEFAULT 1);
+GO
+IF OBJECT_ID('KhachHang','U') IS NULL CREATE TABLE KhachHang(
+ MaKhachHang INT IDENTITY PRIMARY KEY, HoTen NVARCHAR(120) NOT NULL,
+ SoDienThoai VARCHAR(20), Email VARCHAR(120), DiaChi NVARCHAR(255));
+GO
+IF OBJECT_ID('SanPham','U') IS NULL CREATE TABLE SanPham(
+ MaSanPham INT IDENTITY PRIMARY KEY, TenSanPham NVARCHAR(150) NOT NULL,
+ MaDanhMuc INT NOT NULL REFERENCES DanhMuc(MaDanhMuc), ThuongHieu NVARCHAR(100),
+ Size NVARCHAR(20), MauSac NVARCHAR(50), GiaNhap DECIMAL(18,2) NOT NULL DEFAULT 0,
+ GiaBan DECIMAL(18,2) NOT NULL, SoLuongTon INT NOT NULL DEFAULT 0);
+GO
+IF OBJECT_ID('HoaDon','U') IS NULL CREATE TABLE HoaDon(
+ MaHoaDon INT IDENTITY PRIMARY KEY, MaKhachHang INT NULL REFERENCES KhachHang(MaKhachHang),
+ MaNhanVien INT NOT NULL REFERENCES NhanVien(MaNhanVien),
+ NgayLap DATETIME2 NOT NULL DEFAULT SYSDATETIME(), TongTien DECIMAL(18,2) NOT NULL DEFAULT 0);
+GO
+IF OBJECT_ID('ChiTietHoaDon','U') IS NULL CREATE TABLE ChiTietHoaDon(
+ MaChiTiet INT IDENTITY PRIMARY KEY, MaHoaDon INT NOT NULL REFERENCES HoaDon(MaHoaDon),
+ MaSanPham INT NOT NULL REFERENCES SanPham(MaSanPham), SoLuong INT NOT NULL,
+ DonGia DECIMAL(18,2) NOT NULL, ThanhTien AS (SoLuong*DonGia) PERSISTED);
+GO
+IF NOT EXISTS(SELECT 1 FROM DanhMuc) INSERT INTO DanhMuc(TenDanhMuc,MoTa) VALUES
+(N'Áo',N'Các loại áo'),(N'Quần',N'Các loại quần'),(N'Váy',N'Váy thời trang'),(N'Phụ kiện',N'Phụ kiện');
+GO
+IF NOT EXISTS(SELECT 1 FROM NhanVien WHERE TenDangNhap='admin')
+ INSERT INTO NhanVien(HoTen,TenDangNhap,MatKhau,VaiTro) VALUES(N'Quản trị viên','admin','123456',N'Admin');
+GO
+IF NOT EXISTS(SELECT 1 FROM SanPham) INSERT INTO SanPham(TenSanPham,MaDanhMuc,ThuongHieu,Size,MauSac,GiaNhap,GiaBan,SoLuongTon) VALUES
+(N'Áo thun basic',1,N'Local Brand',N'M',N'Trắng',80000,150000,30),
+(N'Áo sơ mi',1,N'Basic',N'L',N'Xanh',120000,220000,20),
+(N'Quần jeans',2,N'Denim',N'32',N'Xanh đậm',180000,320000,15);
+GO
+USE master;
+GO
+IF NOT EXISTS(SELECT 1 FROM sys.sql_logins WHERE name='java_user')
+ CREATE LOGIN java_user WITH PASSWORD='123456', CHECK_POLICY=OFF;
+GO
+USE QLCuaHangQuanAo_Java;
+GO
+IF NOT EXISTS(SELECT 1 FROM sys.database_principals WHERE name='java_user') CREATE USER java_user FOR LOGIN java_user;
+GO
+ALTER ROLE db_datareader ADD MEMBER java_user;
+ALTER ROLE db_datawriter ADD MEMBER java_user;
+GO
+SELECT 'DanhMuc' AS Bang,COUNT(*) AS SoDong FROM dbo.DanhMuc
+UNION ALL SELECT 'NhanVien',COUNT(*) FROM dbo.NhanVien
+UNION ALL SELECT 'SanPham',COUNT(*) FROM dbo.SanPham;
+GO
